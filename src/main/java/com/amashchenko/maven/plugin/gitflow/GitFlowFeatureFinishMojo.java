@@ -146,6 +146,7 @@ public class GitFlowFeatureFinishMojo extends AbstractGitFlowMojo {
             }
 
             final String currentFeatureVersion = getCurrentProjectVersion();
+            getLog().info("Feature branch version is " + currentFeatureVersion);
 
             final String featName = featureBranchName.replaceFirst(gitFlowConfig.getFeatureBranchPrefix(), "");
 
@@ -155,8 +156,8 @@ public class GitFlowFeatureFinishMojo extends AbstractGitFlowMojo {
                 if (retainDevelopVersion) {
                     gitCheckout(gitFlowConfig.getDevelopmentBranch());
                     version = getCurrentProjectVersion();
+                    getLog().info("Will set this feature version " +  currentFeatureVersion + " to the develop branch version " + version + " before merging.");
                     gitCheckout(featureBranchName);
-                    getLog().info("Will set this feature version to the develop branch version before merging: '" + version + "'.");
                 } else {
                     version = currentFeatureVersion.replaceFirst("-" + featName, "");
                 }

@@ -16,6 +16,10 @@
 package com.amashchenko.maven.plugin.gitflow;
 
 import com.google.common.base.Strings;
+import java.io.File;
+import java.io.FileReader;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -264,7 +268,17 @@ public abstract class AbstractGitFlowMojo extends AbstractMojo {
             throw new MojoFailureException(
                     "Cannot get current project version. This plugin should be executed from the parent project.");
         }
-        return reloadedProject.getVersion();
+        try {
+            File pom = reloadedProject.getFile();
+            FileReader fr = new FileReader(pom);
+            String content = new String(Files.readAllBytes(pom.toPath()));
+            getLog().info("POM beginning is:\n" + content.substring(0, 1000));
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        String version = reloadedProject.getVersion();
+        getLog().info("Version of " + reloadedProject.getName() + " is " + version);
+        return version;
     }
 
     /**
@@ -318,8 +332,8 @@ public abstract class AbstractGitFlowMojo extends AbstractMojo {
     protected void checkSnapshotDependencies() throws MojoFailureException {
         getLog().info("Checking for SNAPSHOT versions in dependencies.");
 
-        List<String> snapshots = new ArrayList<String>();
-        List<String> builtArtifacts = new ArrayList<String>();
+        List<String> snapshots = new ArrayList<>();
+        List<String> builtArtifacts = new ArrayList<>();
 
         List<MavenProject> projects = mavenSession.getProjects();
         for (MavenProject project : projects) {
@@ -341,7 +355,7 @@ public abstract class AbstractGitFlowMojo extends AbstractMojo {
                 getLog().warn(s);
             }
             throw new MojoFailureException(
-                    "There is some SNAPSHOT dependencies in the project, see warnings above. Change them or ignore with `allowSnapshots` property.");
+                    "There are some SNAPSHOT dependencies in the project, see warnings above. Change them or ignore with `allowSnapshots` property.");
         }
     }
 
@@ -831,6 +845,19 @@ public abstract class AbstractGitFlowMojo extends AbstractMojo {
         }
     }
 
+    protected void gitHardReset(final String branchName)
+            throws MojoFailureException, CommandLineException {
+        getLog().info("Doing hard reset");
+        gitFetchRemote(branchName);
+        executeGitCommand("reset", "--hard",
+                gitFlowConfig.getOrigin() + "/" + branchName);
+    }
+    
+    protected void gitStatus()
+            throws MojoFailureException, CommandLineException {
+        getLog().info("Status: " + executeGitCommandExitCode("status").getOut());
+    }
+
     /**
      * Executes git fetch and compares local branch with the remote.
      *
@@ -848,7 +875,7 @@ public abstract class AbstractGitFlowMojo extends AbstractMojo {
             String revlistout = executeGitCommandReturn("rev-list",
                     "--left-right", "--count", branchName + "..."
                     + gitFlowConfig.getOrigin() + "/" + branchName);
-
+            getLog().info("revlistout is: " + revlistout);
             String[] counts = org.apache.commons.lang3.StringUtils.split(
                     revlistout, '\t');
             if (counts != null && counts.length > 1) {
@@ -1142,7 +1169,7 @@ public abstract class AbstractGitFlowMojo extends AbstractMojo {
 
         final CommandLineUtils.StringStreamConsumer err = new CommandLineUtils.StringStreamConsumer();
 
-        getLog().debug("Running: " + cmd.toString());
+        getLog().info("Running: " + cmd.toString());
         // execute
         final int exitCode = CommandLineUtils.executeCommandLine(cmd, out, err);
 

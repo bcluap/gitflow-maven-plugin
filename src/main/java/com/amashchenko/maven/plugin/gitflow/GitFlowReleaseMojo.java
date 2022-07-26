@@ -29,19 +29,21 @@ import org.codehaus.plexus.util.StringUtils;
 
 /**
  * The git flow release mojo.
- * 
+ *
  * @since 1.2.0
  */
 @Mojo(name = "release", aggregator = true)
 public class GitFlowReleaseMojo extends AbstractGitFlowMojo {
 
-    /** Whether to skip tagging the release in Git. */
+    /**
+     * Whether to skip tagging the release in Git.
+     */
     @Parameter(property = "skipTag", defaultValue = "false")
     private boolean skipTag = false;
 
     /**
      * Whether to skip calling Maven test goal before releasing.
-     * 
+     *
      * @since 1.0.5
      */
     @Parameter(property = "skipTestProject", defaultValue = "false")
@@ -49,16 +51,15 @@ public class GitFlowReleaseMojo extends AbstractGitFlowMojo {
 
     /**
      * Whether to allow SNAPSHOT versions in dependencies.
-     * 
+     *
      * @since 1.2.2
      */
     @Parameter(property = "allowSnapshots", defaultValue = "false")
     private boolean allowSnapshots = false;
 
     /**
-     * Whether to rebase branch or merge. If <code>true</code> then rebase will
-     * be performed.
-     * 
+     * Whether to rebase branch or merge. If <code>true</code> then rebase will be performed.
+     *
      * @since 1.2.3
      */
     @Parameter(property = "releaseRebase", defaultValue = "false")
@@ -66,7 +67,7 @@ public class GitFlowReleaseMojo extends AbstractGitFlowMojo {
 
     /**
      * Whether to use <code>--no-ff</code> option when merging.
-     * 
+     *
      * @since 1.2.3
      */
     @Parameter(property = "releaseMergeNoFF", defaultValue = "true")
@@ -74,16 +75,15 @@ public class GitFlowReleaseMojo extends AbstractGitFlowMojo {
 
     /**
      * Whether to push to the remote.
-     * 
+     *
      * @since 1.3.0
      */
     @Parameter(property = "pushRemote", defaultValue = "true")
     private boolean pushRemote;
 
     /**
-     * Release version to use instead of the default next release version in non
-     * interactive mode.
-     * 
+     * Release version to use instead of the default next release version in non interactive mode.
+     *
      * @since 1.3.1
      */
     @Parameter(property = "releaseVersion", defaultValue = "")
@@ -91,7 +91,7 @@ public class GitFlowReleaseMojo extends AbstractGitFlowMojo {
 
     /**
      * Whether to use <code>--ff-only</code> option when merging.
-     * 
+     *
      * @since 1.4.0
      */
     @Parameter(property = "releaseMergeFFOnly", defaultValue = "false")
@@ -99,25 +99,23 @@ public class GitFlowReleaseMojo extends AbstractGitFlowMojo {
 
     /**
      * Whether to remove qualifiers from the next development version.
-     * 
+     *
      * @since 1.6.0
      */
     @Parameter(property = "digitsOnlyDevVersion", defaultValue = "false")
     private boolean digitsOnlyDevVersion = false;
 
     /**
-     * Development version to use instead of the default next development
-     * version in non interactive mode.
-     * 
+     * Development version to use instead of the default next development version in non interactive mode.
+     *
      * @since 1.6.0
      */
     @Parameter(property = "developmentVersion", defaultValue = "")
     private String developmentVersion = "";
 
     /**
-     * Which digit to increment in the next development version. Starts from
-     * zero.
-     * 
+     * Which digit to increment in the next development version. Starts from zero.
+     *
      * @since 1.6.0
      */
     @Parameter(property = "versionDigitToIncrement")
@@ -125,7 +123,7 @@ public class GitFlowReleaseMojo extends AbstractGitFlowMojo {
 
     /**
      * Maven goals to execute before the release.
-     * 
+     *
      * @since 1.8.0
      */
     @Parameter(property = "preReleaseGoals")
@@ -133,7 +131,7 @@ public class GitFlowReleaseMojo extends AbstractGitFlowMojo {
 
     /**
      * Maven goals to execute after the release.
-     * 
+     *
      * @since 1.8.0
      */
     @Parameter(property = "postReleaseGoals")
@@ -141,13 +139,15 @@ public class GitFlowReleaseMojo extends AbstractGitFlowMojo {
 
     /**
      * Whether to make a GPG-signed tag.
-     * 
+     *
      * @since 1.9.0
      */
     @Parameter(property = "gpgSignTag", defaultValue = "false")
     private boolean gpgSignTag = false;
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void execute() throws MojoExecutionException, MojoFailureException {
         validateConfiguration(preReleaseGoals, postReleaseGoals);
@@ -180,8 +180,8 @@ public class GitFlowReleaseMojo extends AbstractGitFlowMojo {
                     gitFetchRemoteAndCreate(gitFlowConfig.getProductionBranch());
 
                     // fetch and check remote
-                    gitFetchRemoteAndCompare(gitFlowConfig
-                            .getProductionBranch());
+                    gitFetchRemoteAndCompare(gitFlowConfig.getProductionBranch());
+                    gitStatus();
                 }
             }
 
@@ -189,7 +189,7 @@ public class GitFlowReleaseMojo extends AbstractGitFlowMojo {
             // project version
             // git checkout develop
             gitCheckout(gitFlowConfig.getDevelopmentBranch());
-
+            gitStatus();
             // check snapshots dependencies
             if (!allowSnapshots) {
                 checkSnapshotDependencies();
@@ -247,7 +247,7 @@ public class GitFlowReleaseMojo extends AbstractGitFlowMojo {
                 mvnRun(preReleaseGoals);
             }
 
-            Map<String, String> messageProperties = new HashMap<String, String>();
+            Map<String, String> messageProperties = new HashMap<>();
             messageProperties.put("version", version);
 
             // execute if version changed
@@ -256,16 +256,20 @@ public class GitFlowReleaseMojo extends AbstractGitFlowMojo {
                 mvnSetVersions(version);
 
                 // git commit -a -m updating versions for release
+                gitStatus();
                 gitCommit(commitMessages.getReleaseStartMessage(), messageProperties);
+                gitStatus();
             }
 
             if (notSameProdDevName()) {
                 // git checkout master
                 gitCheckout(gitFlowConfig.getProductionBranch());
+                gitStatus();
 
                 gitMerge(gitFlowConfig.getDevelopmentBranch(), releaseRebase,
                         releaseMergeNoFF, releaseMergeFFOnly, commitMessages.getReleaseFinishMergeMessage(),
                         messageProperties);
+                gitStatus();
             }
 
             if (!skipTag) {
@@ -288,6 +292,7 @@ public class GitFlowReleaseMojo extends AbstractGitFlowMojo {
             if (notSameProdDevName()) {
                 // git checkout develop
                 gitCheckout(gitFlowConfig.getDevelopmentBranch());
+                gitStatus();
             }
 
             // get next snapshot version
@@ -316,7 +321,9 @@ public class GitFlowReleaseMojo extends AbstractGitFlowMojo {
             messageProperties.put("version", nextSnapshotVersion);
 
             // git commit -a -m updating for next development version
+            gitStatus();
             gitCommit(commitMessages.getReleaseFinishMessage(), messageProperties);
+            gitStatus();
 
             if (installProject) {
                 // mvn clean install
@@ -324,8 +331,10 @@ public class GitFlowReleaseMojo extends AbstractGitFlowMojo {
             }
 
             if (pushRemote) {
+                gitStatus();
                 gitPush(gitFlowConfig.getProductionBranch(), !skipTag);
                 if (notSameProdDevName()) {
+                    gitStatus();
                     gitPush(gitFlowConfig.getDevelopmentBranch(), !skipTag);
                 }
             }
