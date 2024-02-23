@@ -272,7 +272,7 @@ public abstract class AbstractGitFlowMojo extends AbstractMojo {
             File pom = reloadedProject.getFile();
             FileReader fr = new FileReader(pom);
             String content = new String(Files.readAllBytes(pom.toPath()));
-            getLog().info("POM beginning is:\n" + content.substring(0, 1000));
+            getLog().debug("POM beginning is:\n" + content.substring(0, 1000));
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -855,7 +855,7 @@ public abstract class AbstractGitFlowMojo extends AbstractMojo {
     
     protected void gitStatus()
             throws MojoFailureException, CommandLineException {
-        getLog().info("Status: " + executeGitCommandExitCode("status").getOut());
+        //getLog().debug("Status: " + executeGitCommandExitCode("status").getOut());
     }
 
     /**
@@ -885,7 +885,8 @@ public abstract class AbstractGitFlowMojo extends AbstractMojo {
                             + gitFlowConfig.getOrigin() + "/" + branchName
                             + "' is ahead of the local branch '" + branchName
                             + "'.  Going to execute git pull.");
-                    executeGitCommandReturn("pull", "origin", branchName);
+                    gitCheckout(branchName);
+                    executeGitCommand("pull");
                 }
             }
         }
@@ -1169,7 +1170,7 @@ public abstract class AbstractGitFlowMojo extends AbstractMojo {
 
         final CommandLineUtils.StringStreamConsumer err = new CommandLineUtils.StringStreamConsumer();
 
-        getLog().info("Running: " + cmd.toString());
+        getLog().debug("Running: " + cmd.toString());
         // execute
         final int exitCode = CommandLineUtils.executeCommandLine(cmd, out, err);
 
