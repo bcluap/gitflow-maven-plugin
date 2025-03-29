@@ -218,7 +218,7 @@ public class GitFlowReleaseMojo extends AbstractGitFlowMojo {
             }
 
             String version = null;
-            if (settings.isInteractiveMode()) {
+            if (settings.isInteractiveMode() && !"true".equals(System.getProperty("skipReleaseVersionAsk"))) {
                 try {
                     while (version == null) {
                         version = prompter.prompt("What is release version? ["
