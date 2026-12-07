@@ -16,8 +16,6 @@
 package com.amashchenko.maven.plugin.gitflow;
 
 import com.google.common.base.Strings;
-import java.io.File;
-import java.io.FileReader;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
@@ -267,13 +265,13 @@ public abstract class AbstractGitFlowMojo extends AbstractMojo {
             throw new MojoFailureException(
                     "Cannot get current project version. This plugin should be executed from the parent project.");
         }
-        try {
-            File pom = reloadedProject.getFile();
-            FileReader fr = new FileReader(pom);
-            String content = new String(Files.readAllBytes(pom.toPath()));
-            getLog().debug("POM beginning is:\n" + content.substring(0, 1000));
-        } catch (Exception e) {
-            e.printStackTrace();
+        if (getLog().isDebugEnabled()) {
+            try {
+                String content = new String(Files.readAllBytes(reloadedProject.getFile().toPath()));
+                getLog().debug("POM beginning is:\n" + content.substring(0, Math.min(content.length(), 1000)));
+            } catch (Exception e) {
+                getLog().debug("Could not read the POM to log its beginning", e);
+            }
         }
         String version = reloadedProject.getVersion();
         getLog().info("Version of " + reloadedProject.getName() + " is " + version);

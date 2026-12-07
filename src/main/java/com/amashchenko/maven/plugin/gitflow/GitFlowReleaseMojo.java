@@ -241,7 +241,7 @@ public class GitFlowReleaseMojo extends AbstractGitFlowMojo {
                 getLog().info("Version is blank. Using default version.");
                 version = defaultVersion;
             }
-
+            
             // maven goals before release
             if (StringUtils.isNotBlank(preReleaseGoals)) {
                 mvnRun(preReleaseGoals);
@@ -338,6 +338,7 @@ public class GitFlowReleaseMojo extends AbstractGitFlowMojo {
                     gitPush(gitFlowConfig.getDevelopmentBranch(), !skipTag);
                 }
             }
+            getLog().info("\n\nReleased version " + version + "\n\n");
         } catch (Exception e) {
             throw new MojoFailureException("release", e);
         }
